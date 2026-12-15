@@ -1,0 +1,16 @@
+# Python cache
+__pycache__/
+*.pyc
+.venv/
+
+# Downloaded MNIST data (train.py downloads it again)
+data/
+
+# Build output
+build/
+dist/
+*.spec
+
+# OS files
+.DS_Store
+Thumbs.db
