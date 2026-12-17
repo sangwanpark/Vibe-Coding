@@ -1,5 +1,6 @@
-"""Drawing window that recognizes a handwritten digit."""
+"""Drawing window that recognizes a handwritten digit (PyTorch, for development)."""
 
+import sys
 import tkinter as tk
 from pathlib import Path
 
@@ -7,10 +8,14 @@ import numpy as np
 import torch
 from PIL import Image, ImageDraw, ImageTk
 
-from model import MEAN, STD, DigitCNN
-from preprocess import preprocess
+# The model definition and trained weights are shared and live in the parent folder
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_DIR))
 
-MODEL_PATH = Path(__file__).resolve().parent / "digit_cnn.pt"
+from model import MEAN, STD, DigitCNN  # noqa: E402
+from preprocess import preprocess  # noqa: E402
+
+MODEL_PATH = PROJECT_DIR / "digit_cnn.pt"
 CANVAS_SIZE = 280
 PEN_WIDTH = 20
 
