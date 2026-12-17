@@ -23,7 +23,7 @@
 
 ## 명령어
 
-Git 저장소가 아니며 테스트나 린터는 없습니다. Python 3.12, Windows.
+테스트나 린터는 없습니다. Python 3.12, Windows.
 
 ```
 pip install -r requirements.txt   # numpy, pillow, torch (exe 빌드에는 pyinstaller도 필요)
@@ -38,3 +38,12 @@ python export_weights.py          # 학습 후 데스크탑용 가중치 갱신
 - 전처리(`desktop_version/preprocess.py`)가 인식률을 크게 좌우합니다. 웹과 데스크탑은 같은 단계를 따라 같은 그림에 같은 결과를 내야 합니다.
 - `train.py`는 학습 중에 회전, 크기, 위치를 무작위로 바꿔 삐뚤게 그린 마우스 글씨도 인식하게 합니다.
 - 테스트 이미지 10,000장(`t10k-*`)은 정확도 측정과 구현 비교에만 쓰고 학습에는 쓰지 않습니다.
+
+## Git 규칙
+
+저장소 루트는 `C:\Vibe-Coding`이고 GitHub `sangwanpark/Vibe-Coding`과 연결되어 있습니다.
+
+- 기능 하나를 마치고 동작을 확인하면, 사용자가 요청하지 않아도 커밋합니다. 동작을 확인하지 못했거나 작업이 중간이면 커밋하지 않습니다.
+- `main`에 바로 커밋하지 않고 작업 브랜치에서 커밋합니다.
+- 커밋 메시지는 영어로, 무엇을 왜 바꿨는지 적습니다.
+- push, 풀 리퀘스트 생성, `main` 병합은 사용자가 요청할 때만 합니다.
