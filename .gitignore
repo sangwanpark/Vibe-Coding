@@ -10,6 +10,8 @@ data/
 build/
 dist/
 *.spec
+# Keep the desktop build config; the exe is built from it
+!Study-01/desktop_version/DigitRecognizer.spec
 
 # OS files
 .DS_Store
