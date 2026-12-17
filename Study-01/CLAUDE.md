@@ -12,7 +12,7 @@
 |---|---|
 | 이 폴더 | 공통 부분: 모델 정의, 학습, 가중치 변환 |
 | `desktop_version/` | Tkinter 화면과 PyInstaller exe. 자세한 내용은 그 폴더의 `CLAUDE.md` |
-| `web_version/` | 브라우저 버전 (아직 만들지 않음). 자세한 내용은 그 폴더의 `CLAUDE.md` |
+| `web_version/` | 브라우저 버전 (HTML, CSS, JavaScript). 자세한 내용은 그 폴더의 `CLAUDE.md` |
 
 이 폴더의 파일:
 - `model.py`: `DigitCNN` 정의와 정규화 값 `MEAN`/`STD`
@@ -23,13 +23,16 @@
 
 ## 명령어
 
-Git 저장소가 아니며 테스트나 린터는 없습니다. Python 3.12, Windows.
+테스트나 린터는 없습니다. Python 3.12, Windows.
 
 ```
 pip install -r requirements.txt   # numpy, pillow, torch (exe 빌드에는 pyinstaller도 필요)
 python train.py                   # 다시 학습. 에폭마다 테스트 정확도 출력, 목표 99% 이상
 python export_weights.py          # 학습 후 데스크탑용 가중치 갱신
+python web_version/export_web_weights.py   # 학습 후 웹용 가중치(weights.js) 갱신
 ```
+
+다시 학습하면 두 변환을 모두 실행하고, 데스크탑 exe도 다시 빌드합니다.
 
 ## 공통 규칙
 
@@ -38,3 +41,12 @@ python export_weights.py          # 학습 후 데스크탑용 가중치 갱신
 - 전처리(`desktop_version/preprocess.py`)가 인식률을 크게 좌우합니다. 웹과 데스크탑은 같은 단계를 따라 같은 그림에 같은 결과를 내야 합니다.
 - `train.py`는 학습 중에 회전, 크기, 위치를 무작위로 바꿔 삐뚤게 그린 마우스 글씨도 인식하게 합니다.
 - 테스트 이미지 10,000장(`t10k-*`)은 정확도 측정과 구현 비교에만 쓰고 학습에는 쓰지 않습니다.
+
+## Git 규칙
+
+저장소 루트는 `C:\Vibe-Coding`이고 GitHub `sangwanpark/Vibe-Coding`과 연결되어 있습니다.
+
+- 기능 하나를 마치고 동작을 확인하면, 사용자가 요청하지 않아도 커밋합니다. 동작을 확인하지 못했거나 작업이 중간이면 커밋하지 않습니다.
+- `main`에 바로 커밋하지 않고 작업 브랜치에서 커밋합니다.
+- 커밋 메시지는 영어로, 무엇을 왜 바꿨는지 적습니다.
+- push, 풀 리퀘스트 생성, `main` 병합은 사용자가 요청할 때만 합니다.

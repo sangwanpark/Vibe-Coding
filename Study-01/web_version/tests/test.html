@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Web version tests</title>
+  <style>
+    body { font-family: Consolas, ui-monospace, monospace; padding: 16px; }
+    .pass { color: #15803d; }
+    .fail { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <h1>Web version tests</h1>
+  <p>Compares the JavaScript code with reference results from the Python code.
+     Run <code>python tests/make_fixtures.py</code> first.</p>
+  <pre id="log">Running...</pre>
+
+  <script src="../weights.js"></script>
+  <script src="../preprocess.js"></script>
+  <script src="../model.js"></script>
+  <script src="fixtures.js"></script>
+  <script src="test.js"></script>
+</body>
+</html>

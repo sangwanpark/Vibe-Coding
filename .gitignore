@@ -13,6 +13,12 @@ dist/
 # Keep the desktop build config; the exe is built from it
 !Study-01/desktop_version/DigitRecognizer.spec
 
+# Test reference data (web_version/tests/make_fixtures.py creates it)
+Study-01/web_version/tests/fixtures.js
+
+# Local preview server config with machine-specific paths
+Study-01/.claude/launch.json
+
 # OS files
 .DS_Store
 Thumbs.db
