@@ -14,3 +14,6 @@ dist/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local preview server config (only used to test in the browser pane)
+Study-02/.claude/launch.json
