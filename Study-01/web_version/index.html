@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handwritten Digit Recognizer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <h1>Handwritten Digit Recognizer</h1>
+    <div class="layout">
+      <canvas id="pad" width="280" height="280" aria-label="Drawing area: draw one digit"></canvas>
+      <section class="panel" aria-live="polite">
+        <div id="result" class="result">?</div>
+        <pre id="detail" class="detail">Draw a digit (0-9)</pre>
+        <div class="preview-box">
+          <canvas id="preview" width="28" height="28" aria-label="28x28 image the model sees"></canvas>
+          <span>Model input (28x28)</span>
+        </div>
+        <div class="buttons">
+          <button id="recognize" type="button">Recognize</button>
+          <button id="clear" type="button">Clear</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Plain scripts (no modules) so the page also works when opened as a local file -->
+  <script src="weights.js"></script>
+  <script src="preprocess.js"></script>
+  <script src="model.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

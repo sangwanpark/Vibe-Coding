@@ -5,24 +5,41 @@
 
 ## 범위
 
-손글씨 숫자 인식기의 웹 버전입니다. 브라우저의 HTML 캔버스에 마우스, 터치, 펜으로 숫자 하나를 그리면, 인식한 숫자와 상위 3개 확률, 모델이 실제로 보는 28×28 그림을 보여 줍니다.
+손글씨 숫자 인식기의 웹 버전입니다. 브라우저의 HTML 캔버스에 마우스, 터치, 펜으로 숫자 하나를 그리면, 인식한 숫자와 상위 3개 확률, 모델이 실제로 보는 28×28 그림을 보여 줍니다. 동작은 데스크탑 버전(`../desktop_version/exe_app.py`)과 같습니다.
 
-코드와 주석은 영어로 작성합니다.
+빌드 도구, 프레임워크, 외부 라이브러리 없이 HTML, CSS, JavaScript만 씁니다. 코드와 주석은 영어로 작성합니다.
 
-## 현재 상태
+## 파일
 
-아직 만들지 않았고, 이 폴더에는 이 파일만 있습니다. 코드를 작성하기 전에 사용자에게 설계를 확인받습니다.
+| 파일 | 역할 |
+|---|---|
+| `index.html`, `style.css` | 화면 |
+| `app.js` | 그리기(Pointer Events)와 결과 표시 |
+| `preprocess.js` | `../desktop_version/preprocess.py`를 그대로 옮긴 전처리. Pillow의 LANCZOS 축소도 직접 구현 |
+| `model.js` | `../desktop_version/numpy_model.py`를 옮긴 CNN 계산 |
+| `weights.js` | 학습된 가중치 (자동 생성, 직접 고치지 않음) |
+| `export_web_weights.py` | `../digit_cnn.pt`를 `weights.js`로 변환 |
+| `tests/make_fixtures.py` | Python 코드로 기준 결과를 만들어 `tests/fixtures.js`에 저장 (Git 제외) |
+| `tests/test.html`, `tests/test.js` | JavaScript 결과를 기준 결과와 비교 |
 
-## 계획한 방식
+## 명령어
 
-- 빌드 도구나 프레임워크 없이 HTML, CSS, JavaScript로 만듭니다. 사용자가 원하면 바꿉니다.
-- 인식은 브라우저에서 합니다. 웹용으로 모델을 새로 학습하지 않고, 상위 폴더의 학습된 가중치(`../digit_cnn.pt`)나 데스크탑 버전의 `../desktop_version/digit_cnn.npz`를 JavaScript가 읽을 수 있는 형식(JSON 또는 Float32 바이너리 등)으로 변환해 이 폴더에 둡니다.
-- 순전파는 `../desktop_version/numpy_model.py`를 옮겨 구현합니다. 3×3 합성곱(padding 1) + ReLU + 2×2 최대 풀링을 두 번 하고, Linear(3136→128) + ReLU, Linear(128→10)과 softmax를 거칩니다. 입력은 MEAN 0.1307, STD 0.3081로 정규화합니다.
-- 전처리는 `../desktop_version/preprocess.py`를 단계별로 그대로 옮깁니다. 검은 배경에 흰 글씨로 그린 뒤, 글씨 영역만 잘라내고, 비율을 유지하며 긴 변을 20픽셀로 줄이고, 무게중심이 가운데 오도록 28×28에 배치합니다. Tk와 달리 캔버스는 `getImageData`로 읽을 수 있으므로 그림을 두 번 그릴 필요가 없습니다.
-- 아무것도 그리지 않았으면 모델을 돌리지 않고 안내 문구를 보여 줍니다.
+이 폴더에서 실행합니다.
 
-## 검증
+```
+python export_web_weights.py              # 다시 학습한 뒤 weights.js 갱신
+python tests/make_fixtures.py             # 테스트 기준 결과 생성 (torch 필요)
+python -m http.server 8123 --bind 127.0.0.1   # http://127.0.0.1:8123/ 화면, /tests/test.html 테스트
+```
 
-- MNIST 테스트 이미지(`../data/t10k-*`)로 JavaScript 인식 결과가 Python 모델과 같은지 확인합니다.
-- 같은 그림이면 웹과 데스크탑 결과가 같아야 합니다. 차이가 나면 대개 전처리(축소 방식, 붙여 넣는 위치의 반올림) 때문입니다.
-- 가중치 파일을 불러오는 페이지는 `file://`로 열면 동작하지 않습니다. 이 폴더에서 `python -m http.server 8000`처럼 로컬 서버를 띄우거나, 가중치를 스크립트 파일 안에 넣습니다.
+`index.html`은 더블클릭으로 열어도 동작합니다. 가중치를 `fetch`가 아닌 `<script>`로 읽고 ES 모듈을 쓰지 않기 때문이며, 이 방식을 유지합니다. 테스트 페이지와 Claude의 브라우저 창 미리보기는 위 로컬 서버로 엽니다(`../.claude/launch.json`의 `web-version`).
+
+## 규칙
+
+- 전처리는 데스크탑과 같은 그림에 픽셀 단위까지 같은 28×28 결과를 내야 합니다. 그래서 다음을 Pillow 13과 똑같이 구현했습니다.
+  - LANCZOS 축소: 22비트 고정소수점 계수를 쓰고, 한 방향씩 처리할 때마다 0~255로 자릅니다.
+  - 축소 순서: 높이가 줄어드는 픽셀 수가 너비가 줄어드는 픽셀 수의 2배보다 크면 세로를 먼저 줄입니다. 순서가 바뀌면 결과가 1~7 정도 달라집니다.
+  - 반올림: Python의 `round()`처럼 0.5는 짝수 쪽으로 반올림합니다(`roundHalfEven`).
+- 브라우저 캔버스는 선 가장자리를 부드럽게(안티에일리어싱) 그리지만, 데스크탑은 Pillow로 딱 떨어지게 그립니다. 그래서 캔버스를 읽을 때 128을 기준으로 0/255로 바꿉니다. 이 때문에 같은 획이라도 선 가장자리 픽셀은 조금 다를 수 있으며, 인식 결과가 같은지로 확인합니다.
+- `preprocess.js`나 `model.js`를 고쳤거나 Pillow 버전을 올렸다면 `tests/test.html`을 다시 실행해 모든 항목이 PASS인지 확인합니다.
+- 다시 학습한 뒤에는 `export_web_weights.py`로 `weights.js`를 갱신합니다. 데스크탑용 `export_weights.py`와는 따로 실행해야 합니다.

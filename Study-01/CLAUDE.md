@@ -12,7 +12,7 @@
 |---|---|
 | 이 폴더 | 공통 부분: 모델 정의, 학습, 가중치 변환 |
 | `desktop_version/` | Tkinter 화면과 PyInstaller exe. 자세한 내용은 그 폴더의 `CLAUDE.md` |
-| `web_version/` | 브라우저 버전 (아직 만들지 않음). 자세한 내용은 그 폴더의 `CLAUDE.md` |
+| `web_version/` | 브라우저 버전 (HTML, CSS, JavaScript). 자세한 내용은 그 폴더의 `CLAUDE.md` |
 
 이 폴더의 파일:
 - `model.py`: `DigitCNN` 정의와 정규화 값 `MEAN`/`STD`
@@ -29,7 +29,10 @@
 pip install -r requirements.txt   # numpy, pillow, torch (exe 빌드에는 pyinstaller도 필요)
 python train.py                   # 다시 학습. 에폭마다 테스트 정확도 출력, 목표 99% 이상
 python export_weights.py          # 학습 후 데스크탑용 가중치 갱신
+python web_version/export_web_weights.py   # 학습 후 웹용 가중치(weights.js) 갱신
 ```
+
+다시 학습하면 두 변환을 모두 실행하고, 데스크탑 exe도 다시 빌드합니다.
 
 ## 공통 규칙
 
