@@ -91,10 +91,42 @@
       cursor: pointer;
     }
     .add-form button:hover { background: #1f5ad1; }
-    .form-notes { margin-top: 8px; min-height: 1.2em; font-size: 0.85rem; }
-    .form-notes p { margin: 0; }
-    .form-message { color: #cf222e; }
-    .category-hint { color: #656d76; word-break: keep-all; overflow-wrap: anywhere; }
+    .form-message { margin: 0; color: #cf222e; font-size: 0.85rem; }
+    .form-message:not(:empty) { margin-top: 8px; }
+
+    /* 자동 분류 안내: 항상 보이고, 분류되면 카테고리 색으로 바뀜 */
+    .category-hint {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-height: 42px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-left: 4px solid #8c959f;
+      border-radius: 6px;
+      background: #f6f8fa;
+      color: #424a53;
+      font-size: 0.9rem;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    .category-hint[data-category="업무"] { border-color: #0550ae; background: #f0f9ff; }
+    .category-hint[data-category="개인"] { border-color: #116329; background: #f0fdf3; }
+    .category-hint[data-category="공부"] { border-color: #6e40c9; background: #fcf7ff; }
+    .category-hint .badge { font-size: 0.85rem; margin-left: 0; }
+    .hint-word {
+      padding: 1px 7px;
+      border: 1px solid #d0d7de;
+      border-radius: 4px;
+      background: #fff;
+      font-size: 0.8rem;
+    }
+    /* 자동으로 고른 동안 드롭다운도 같은 색으로 */
+    .add-form select[data-auto="업무"] { background: #ddf4ff; border-color: #0550ae; color: #0550ae; font-weight: 600; }
+    .add-form select[data-auto="개인"] { background: #dafbe1; border-color: #116329; color: #116329; font-weight: 600; }
+    .add-form select[data-auto="공부"] { background: #fbefff; border-color: #6e40c9; color: #6e40c9; font-weight: 600; }
+    .add-form select option { background: #fff; color: #1f2328; font-weight: 400; }
 
     /* 목록 */
     .todo-list { list-style: none; margin: 0; padding: 0; }
@@ -230,10 +262,8 @@
           </select>
           <button type="submit">추가</button>
         </form>
-        <div class="form-notes">
-          <p class="form-message" id="form-message" role="alert"></p>
-          <p class="category-hint" id="category-hint" aria-live="polite"></p>
-        </div>
+        <p class="form-message" id="form-message" role="alert"></p>
+        <div class="category-hint" id="category-hint" aria-live="polite" aria-atomic="true"></div>
       </section>
 
       <!-- 4. 목록 -->
@@ -249,19 +279,50 @@
     const STORAGE_KEY = 'todo-app.todos';
     const CATEGORIES = ['업무', '개인', '공부'];
 
-    // 자동 분류 키워드. 영어는 소문자로 적음
+    // 자동 분류 키워드와 점수(3: 확실한 단서, 2: 보통, 1: 약한 단서). 영어는 소문자로 적음.
+    // 띄어쓰기가 있는 표현은 붙여 써도 찾음 ('장 보기' = '장보기')
     const CATEGORY_KEYWORDS = {
-      '업무': ['업무', '회의', '미팅', '보고서', '출장', '거래처', '고객', '결재', '계약', '견적', '기획',
-        '제안서', '메일', '팀장', '프로젝트', '마감', '회사', '출근', '야근', '워크숍', '인수인계', 'meeting'],
-      // '은행 업무'는 '업무'보다 개인으로 기울도록 '은행'과 함께 넣음
-      '개인': ['장보기', '마트', '병원', '치과', '약국', '운동', '헬스', '산책', '청소', '빨래', '설거지',
-        '요리', '가족', '부모님', '엄마', '아빠', '친구', '생일', '선물', '여행', '쇼핑', '택배',
-        '은행', '은행 업무', '미용실', '영화'],
-      '공부': ['공부', '강의', '시험', '숙제', '과제', '복습', '예습', '영어', '토익', '단어', '독서',
-        '책 읽', '문제집', '수업', '자격증', '학습', '논문', '코딩', '파이썬', '알고리즘', 'python', 'toeic'],
+      '업무': {
+        3: ['보고서', '거래처', '결재', '견적', '제안서', '인수인계', '업무', '출장', '야근', '회의록', '주간 보고'],
+        2: ['회의', '미팅', '고객', '계약', '기획', '팀장', '부장', '과장님', '출근', '워크숍', '세미나', 'meeting'],
+        1: ['메일', '프로젝트', '마감', '회사', '발표', '자료'],
+      },
+      '개인': {
+        3: ['장 보기', '가족 회의', '가족 모임', '은행 업무', '결혼식', '생일', '병원 예약', '미용실', '집안일'],
+        2: ['마트', '병원', '치과', '약국', '운동', '헬스', '산책', '청소', '빨래', '설거지', '요리', '가족',
+          '부모님', '엄마', '아빠', '선물', '여행', '쇼핑', '택배', '은행', '영화', '데이트', '강아지', '고양이'],
+        1: ['친구', '약속', '주말', '퇴근', '저녁'],
+      },
+      '공부': {
+        3: ['공부', '시험', '숙제', '복습', '예습', '토익', '문제집', '자격증', '인강', '스터디', 'toeic'],
+        2: ['강의', '과제', '영어', '단어', '독서', '책 읽', '수업', '학습', '논문', '코딩', '파이썬',
+          '알고리즘', 'python'],
+        1: ['학원', '도서관', '외우기', '연습'],
+      },
     };
-    // 키워드가 우연히 들어 있는 단어: 분류하기 전에 지움 (스'마트', '청소'년, 사'회의')
+    // 키워드가 우연히 들어 있는 단어: 키워드를 찾을 때 건너뜀 (스'마트', '청소'년, 사'회의')
     const IGNORED_WORDS = ['스마트', '청소년', '사회의'];
+
+    // 긴 표현부터 찾아야 '가족 회의'가 '회의'로 따로 계산되지 않음
+    const KEYWORD_RULES = CATEGORIES
+      .flatMap((category) => Object.entries(CATEGORY_KEYWORDS[category])
+        .flatMap(([score, words]) => words.map((word) => ({
+          category,
+          word,
+          score: Number(score),
+          pattern: new RegExp(word.replaceAll(' ', '\\s*'), 'g'),
+        }))))
+      .sort((a, b) => b.word.length - a.word.length);
+
+    // 직접 고른 카테고리로 배운 단어: Map(단어 또는 할일 전체 글자 → 카테고리)
+    const LEARNED_KEY = 'todo-app.learned';
+    const MAX_LEARNED = 500;
+    const LEARNED_SCORE = 2;
+    // 어느 카테고리에나 나오는 말이라 배우지 않음
+    const GENERIC_WORDS = new Set(['하기', '준비', '정리', '확인', '작성', '예약', '보내기', '만들기', '사기',
+      '가기', '보기', '오기', '하러', '오늘', '내일', '모레', '이번', '다음', '이번주', '다음주', '오전', '오후',
+      '아침', '점심', '시작', '완료', '제출', '연락', '전화', '신청', '등록', '관련', '함께', '같이']);
+    const learned = loadLearned();
 
     // 할일 데이터: { id, text, category, done, createdAt, completedAt }
     // 날짜(createdAt, completedAt)는 ISO 문자열로 통일
@@ -336,42 +397,146 @@
 
     // ===== 카테고리 자동 분류 =====
 
-    // 키워드가 가장 많이 나온 카테고리를 고름. 개수가 같으면 문장 뒤쪽 키워드를 따름.
-    // 결과: { category, keyword } 또는 키워드가 없으면 null
-    function classifyCategory(text) {
-      let target = text.toLowerCase();
-      for (const word of IGNORED_WORDS) target = target.replaceAll(word, ' '.repeat(word.length));
-
-      let best = null;
-      for (const category of CATEGORIES) {
-        let count = 0;
-        let lastIndex = -1;
-        let keyword = '';
-        for (const word of CATEGORY_KEYWORDS[category]) {
-          const index = target.lastIndexOf(word);
-          if (index === -1) continue;
-          count += 1;
-          if (index > lastIndex) {
-            lastIndex = index;
-            keyword = word;
-          }
-        }
-        if (count === 0) continue;
-        if (!best || count > best.count || (count === best.count && lastIndex > best.lastIndex)) {
-          best = { category, keyword, count, lastIndex };
-        }
+    function loadLearned() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(LEARNED_KEY) || '[]');
+        if (!Array.isArray(parsed)) return new Map();
+        return new Map(parsed.filter((entry) =>
+          Array.isArray(entry) && typeof entry[0] === 'string' && CATEGORIES.includes(entry[1])));
+      } catch (error) {
+        console.warn('기억한 단어를 읽지 못해 처음부터 시작해요:', error);
+        return new Map();
       }
-      return best && { category: best.category, keyword: best.keyword };
     }
 
-    // 입력 중인 글자에 맞춰 드롭다운과 안내 문구를 갱신
+    function normalizeText(text) {
+      return text.trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    // 글자에서 키워드(hits)와, 키워드가 아닌 나머지 단어(unknownWords)를 찾음
+    function analyzeText(text) {
+      const blank = (match) => ' '.repeat(match.length);
+      const original = normalizeText(text);
+      let rest = original;
+      let target = original;
+      for (const word of IGNORED_WORDS) target = target.replaceAll(word, blank(word));
+
+      const hits = [];
+      for (const { category, word, score, pattern } of KEYWORD_RULES) {
+        let index = -1;
+        target = target.replace(pattern, (match, offset) => {
+          index = offset;
+          // 찾은 자리는 비워서 짧은 키워드가 같은 글자를 또 세지 않게 함
+          rest = rest.slice(0, offset) + blank(match) + rest.slice(offset + match.length);
+          return blank(match);
+        });
+        if (index !== -1) hits.push({ category, word, score, index });
+      }
+
+      const unknownWords = [];
+      for (const { 0: raw, index } of original.matchAll(/[가-힣a-z0-9]+/g)) {
+        // 키워드가 섞인 단어는 건너뜀 ('헬스장에'에서 '장에'만 배우지 않게)
+        if (rest.slice(index, index + raw.length) !== raw) continue;
+        // 조사와 '하기'를 떼어 '헬스장에'와 '헬스장'을 같은 단어로 봄
+        const word = raw.replace(/^(.{2,}?)(하기|에서|에게|한테|으로|이랑|까지|부터|을|를|은|는|이|가|에|로|와|과|랑|의|도)$/, '$1');
+        if (word.length < 2 || /^[0-9]+/.test(word) || GENERIC_WORDS.has(word)) continue;
+        unknownWords.push({ word, index });
+      }
+      return { hits, unknownWords };
+    }
+
+    // 점수 합이 가장 큰 카테고리를 고름. 같으면 문장 뒤쪽 단어를 따름.
+    // 결과: { category, words, source: 'exact' | 'words', isSure } 또는 단서가 없으면 null
+    function classifyCategory(text) {
+      const exact = learned.get(normalizeText(text));
+      if (exact) return { category: exact, words: [], source: 'exact', isSure: true };
+
+      const { hits, unknownWords } = analyzeText(text);
+      for (const { word, index } of unknownWords) {
+        if (learned.has(word)) hits.push({ category: learned.get(word), word, score: LEARNED_SCORE, index });
+      }
+      if (hits.length === 0) return null;
+
+      const ranked = CATEGORIES
+        .map((category) => {
+          const own = hits.filter((hit) => hit.category === category).sort((a, b) => a.index - b.index);
+          return {
+            category,
+            words: [...new Set(own.map((hit) => hit.word))],
+            score: own.reduce((sum, hit) => sum + hit.score, 0),
+            lastIndex: own.length ? own[own.length - 1].index : -1,
+          };
+        })
+        .sort((a, b) => b.score - a.score || b.lastIndex - a.lastIndex);
+
+      const [best, second] = ranked;
+      const isSure = best.score >= 2 && best.score - second.score >= 2;
+      return { category: best.category, words: best.words, source: 'words', isSure };
+    }
+
+    // 직접 고른 카테고리를 기억: 같은 할일은 그대로, 처음 보는 단어는 다음 분류의 단서로 씀.
+    // 이미 아는 키워드의 뜻은 바꾸지 않음
+    function learnCategory(text, category) {
+      const words = [normalizeText(text), ...analyzeText(text).unknownWords.map(({ word }) => word)];
+      for (const word of words) {
+        learned.delete(word); // 지웠다 넣어 최근 순서로 맞춤
+        learned.set(word, category);
+      }
+      while (learned.size > MAX_LEARNED) learned.delete(learned.keys().next().value);
+      try {
+        localStorage.setItem(LEARNED_KEY, JSON.stringify([...learned]));
+      } catch (error) {
+        console.warn('고른 카테고리를 기억하지 못했어요:', error);
+      }
+    }
+
+    // 입력 중인 글자에 맞춰 드롭다운을 바꿈. 직접 골랐으면 그대로 둠
     function updateAutoCategory() {
-      if (isCategoryManual) return;
-      const result = classifyCategory(input.value);
-      categorySelect.value = result ? result.category : baseCategory;
-      const hint = result ? `자동 분류: ${result.category} (‘${result.keyword}’)` : '';
+      const hasText = input.value.trim() !== '';
+      const result = isCategoryManual || !hasText ? null : classifyCategory(input.value);
+      if (!isCategoryManual) categorySelect.value = result ? result.category : baseCategory;
+      if (result) categorySelect.dataset.auto = result.category;
+      else delete categorySelect.dataset.auto;
+      renderCategoryHint(hasText, result);
+    }
+
+    function renderCategoryHint(hasText, result) {
+      const parts = [];
+      const addPart = (text, className) => {
+        const span = document.createElement('span');
+        span.textContent = text;
+        if (className) span.className = className;
+        parts.push(span);
+        return span;
+      };
+      const addBadge = (category) => { addPart(category, 'badge').dataset.category = category; };
+
+      if (isCategoryManual) {
+        addPart('✋ 직접 고름');
+        addBadge(categorySelect.value);
+        addPart('추가하면 기억해 둘게요');
+      } else if (!hasText) {
+        addPart('✨ 할일을 입력하면 카테고리를 자동으로 골라 드려요');
+      } else if (!result) {
+        addPart('🤔 아는 단어가 없어요. 카테고리를 직접 고르면 다음부터 기억해요');
+      } else {
+        addPart('✨ 자동 분류');
+        addBadge(result.category);
+        if (result.source === 'exact') {
+          addPart('전에 직접 고른 할일이에요');
+        } else {
+          for (const word of result.words) addPart(word, 'hint-word');
+          addPart(result.isSure ? '단어를 보고 골랐어요' : '애매해요. 다르면 직접 골라 주세요');
+        }
+      }
+
       // 바뀔 때만 갱신: 화면 읽기 프로그램이 글자마다 같은 안내를 반복해 읽지 않게
-      if (categoryHint.textContent !== hint) categoryHint.textContent = hint;
+      const next = document.createElement('div');
+      parts.forEach((part, i) => next.append(...(i ? [' ', part] : [part])));
+      if (categoryHint.innerHTML === next.innerHTML) return;
+      categoryHint.replaceChildren(...next.childNodes);
+      if (result) categoryHint.dataset.category = result.category;
+      else delete categoryHint.dataset.category;
     }
 
     // ===== 데이터 변경 (바꾼 뒤 항상 저장) =====
@@ -607,6 +772,7 @@
       }
       message.textContent = ''; // addTodo보다 먼저 비워야 저장 실패 안내가 지워지지 않음
       addTodo(text, categorySelect.value);
+      if (isCategoryManual) learnCategory(text, categorySelect.value);
       input.value = '';
       isCategoryManual = false; // 다음 할일은 다시 자동 분류
       updateAutoCategory();
@@ -623,7 +789,7 @@
     categorySelect.addEventListener('change', () => {
       baseCategory = categorySelect.value;
       isCategoryManual = true;
-      categoryHint.textContent = '';
+      updateAutoCategory();
     });
 
     // 체크박스 클릭/Space는 목록 전체에서 한 번에 처리 (이벤트 위임)
