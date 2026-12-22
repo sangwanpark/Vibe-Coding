@@ -35,12 +35,13 @@ python -m http.server 8765 --bind 127.0.0.1   # http://127.0.0.1:8765/
 할일 하나의 모양입니다. 필드 이름을 바꾸지 않습니다.
 
 ```
-{ id, text, category, done, createdAt, completedAt }
+{ id, text, category, done, startDate, createdAt, completedAt }
 ```
 
 - `category`: `업무` / `개인` / `공부` 중 하나, 기본값 `업무` (`CATEGORIES`)
 - `text`: 앞뒤 공백을 지운 1~100자 (`MAX_LENGTH`)
-- 날짜: ISO 문자열. `completedAt`은 완료일 때만 값이 있고 아니면 `null`
+- `startDate`: 사용자가 고른 시작일자. 시각 없는 달력 날짜 `YYYY-MM-DD`이고 기본값은 오늘. 이 필드가 없던 때의 할일은 `load()`가 추가한 날(`createdAt`)로 채웁니다.
+- `createdAt`, `completedAt`: ISO 문자열. `completedAt`은 완료일 때만 값이 있고 아니면 `null`
 - 저장: localStorage 키 `todo-app.todos` (`STORAGE_KEY`)에 배열 JSON으로 저장
 - `load()`는 깨진 JSON, 배열이 아닌 값, 이상한 항목을 걸러 빈 목록이나 정리된 목록으로 시작합니다. 앱이 멈추면 안 됩니다.
 
@@ -48,8 +49,8 @@ python -m http.server 8765 --bind 127.0.0.1   # http://127.0.0.1:8765/
 
 - **데이터가 기준:** 화면은 `todos` 배열과 `editingId`(수정 중인 할일)만 보고 그립니다. DOM에서 상태를 읽어 판단하지 않습니다.
 - **그리기는 `render()` 하나로:** `render()`가 목록(`renderList`)과 진행률(`renderProgress`)을 함께 다시 그립니다. 데이터를 바꾼 뒤에는 항상 `render()`를 부릅니다.
-- **저장은 데이터 함수 안에서:** `addTodo`, `toggleTodo`, `updateTodoText`, `deleteTodo`가 끝에서 `save()`를 부릅니다. 데이터를 바꾸는 함수를 새로 만들면 같은 방식으로 저장합니다. `render()` 안에서는 저장하지 않습니다.
-- **입력 검사는 `validateText()` 하나로:** 추가와 수정이 같은 규칙을 씁니다.
+- **저장은 데이터 함수 안에서:** `addTodo`, `toggleTodo`, `updateTodo`, `deleteTodo`가 끝에서 `save()`를 부릅니다. 데이터를 바꾸는 함수를 새로 만들면 같은 방식으로 저장합니다. `render()` 안에서는 저장하지 않습니다.
+- **입력 검사는 `validateText()`와 `validateStartDate()`로:** 추가와 수정이 같은 규칙을 씁니다.
 - **항목은 `id`로 찾습니다.** 배열 순서로 찾지 않습니다.
 - **사용자 글자는 `textContent`로 넣습니다.** `innerHTML`에 사용자 입력을 넣지 않습니다. `id`로 요소를 찾을 때는 `CSS.escape()`를 씁니다.
 - **이벤트는 목록(`#todo-list`)에 위임합니다.** 줄마다 이벤트를 걸지 않습니다. 다시 그리면 줄이 새로 만들어지기 때문입니다.
@@ -64,9 +65,10 @@ python -m http.server 8765 --bind 127.0.0.1   # http://127.0.0.1:8765/
 ### 수정 모드
 
 - 시작: [수정] 버튼 또는 글자 더블클릭
-- 저장: Enter 또는 포커스 벗어남. 취소: Esc
-- 잘못된 값일 때: Enter면 수정 모드를 유지하고 오류를 보여주고, 포커스 벗어남이면 조용히 원래 글자로 되돌립니다.
-- 바꾸는 것은 `text`뿐입니다. `id`, `category`, `done`, `createdAt`, `completedAt`은 그대로 둡니다.
+- 글자와 시작일자를 함께 고칩니다. 두 칸 사이를 오갈 때는 저장하지 않습니다(`focusout`의 `relatedTarget`으로 구분).
+- 저장: Enter 또는 두 칸을 모두 벗어남. 취소: Esc
+- 잘못된 값일 때: Enter면 수정 모드를 유지하고 오류를 보여주고, 포커스 벗어남이면 조용히 원래 값으로 되돌립니다. 오류로 다시 그려도 입력하던 값이 남도록 `editDraft`에 둡니다.
+- 바꾸는 것은 `text`와 `startDate`뿐입니다. `id`, `category`, `done`, `createdAt`, `completedAt`은 그대로 둡니다.
 - 한글 조합 중의 Enter(`event.isComposing`)는 무시합니다.
 
 ### 카테고리 자동 분류
@@ -86,7 +88,7 @@ python -m http.server 8765 --bind 127.0.0.1   # http://127.0.0.1:8765/
 - 화면은 머리글, 진행률, 입력, 목록의 4개 영역입니다.
 - 375px 모바일 화면에서도 가로 스크롤 없이 보여야 합니다. 680px 이하에서는 제목 줄을 숨기고 할일 하나를 "체크박스+글자 / 날짜 / 분류+버튼" 세 줄로 보여줍니다.
 - 목록은 `할일 / 시작일자 / 완료일자 / 분류 / 수정 / 삭제` 순서의 표 모양입니다. 제목 줄(`#list-head`)과 할일 줄이 같은 `grid-template-columns`를 쓰므로 칸을 바꿀 때 함께 바꿉니다.
-- 시작일자는 할일을 추가한 날(`createdAt`), 완료일자는 체크한 날(`completedAt`)입니다. 화면 이름만 다르고 필드 이름은 그대로 둡니다. 저장값은 UTC라서 `formatDate()`로 현지 날짜 `2026.12.23`으로 바꾸고, 날짜가 없거나 읽을 수 없으면 `-`를 보여줍니다.
+- 시작일자는 직접 고른 날(`startDate`), 완료일자는 체크한 날(`completedAt`)입니다. `completedAt`은 UTC라서 잘라 쓰지 않고 `isoToDate()`로 현지 날짜로 바꿉니다. 화면에는 `2026.12.23`으로 보여주고, 없으면 `-`를 보여줍니다.
 - 한글은 단어 단위로 줄을 바꿉니다(`word-break: keep-all`).
 - 모든 기능을 키보드(Tab, Enter, Space, Esc)만으로 쓸 수 있어야 하고, 입력 요소와 버튼에는 `aria-label`을 붙입니다.
 - 글자 색은 흰 배경 대비 4.5:1 이상을 유지합니다(흐린 글자는 `#6e7781`).

@@ -66,12 +66,23 @@
 
     /* 입력 */
     .add-form { display: flex; gap: 8px; flex-wrap: wrap; }
-    .add-form input {
+    .add-form input[type="text"] {
       flex: 1 1 200px;
       min-width: 0;
       padding: 10px 12px;
       border: 1px solid #d0d7de;
       border-radius: 6px;
+      font-size: 1rem;
+    }
+    .start-field { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: #424a53; white-space: nowrap; }
+    .start-field input {
+      min-width: 0;
+      padding: 9px 8px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      background: #fff;
+      color: #1f2328;
+      font: inherit;
       font-size: 1rem;
     }
     .add-form select {
@@ -140,7 +151,7 @@
     /* 제목 줄과 할일 줄이 같은 칸 너비를 씀: 체크 / 할일 / 시작일자 / 완료일자 / 분류 / 수정 / 삭제 */
     .list-head, .todo-item {
       display: grid;
-      grid-template-columns: 18px minmax(0, 1fr) 80px 80px 48px 44px 44px;
+      grid-template-columns: 18px minmax(0, 1fr) 124px 80px 48px 44px 44px;
       align-items: center;
       gap: 10px;
       padding: 10px 4px;
@@ -218,7 +229,16 @@
       border-radius: 6px;
       font-size: 1rem;
     }
-    .edit-input[aria-invalid="true"] { border-color: #cf222e; }
+    .edit-date {
+      width: 124px;
+      padding: 6px 4px;
+      border: 1px solid #2f6feb;
+      border-radius: 6px;
+      background: #fff;
+      color: #1f2328;
+      font: inherit;
+    }
+    .edit-input[aria-invalid="true"], .edit-date[aria-invalid="true"] { border-color: #cf222e; }
     .edit-hint { font-size: 0.75rem; color: #6e7781; }
     .edit-hint.error { color: #cf222e; }
 
@@ -242,8 +262,9 @@
       section, header { padding: 14px 12px; }
       .app-header h1 { font-size: 1.3rem; }
 
-      /* 입력창은 한 줄 전체, 카테고리와 [추가]는 아랫줄에 반반 */
-      .add-form input { flex-basis: 100%; }
+      /* 입력창과 시작일자는 한 줄씩, 카테고리와 [추가]는 아랫줄에 반반 */
+      .add-form input[type="text"], .start-field { flex-basis: 100%; }
+      .start-field input { flex: 1; }
       .add-form select, .add-form button { flex: 1; }
     }
 
@@ -275,7 +296,7 @@
 
       <!-- 3. 입력 -->
       <section aria-label="할일 입력">
-        <form class="add-form" id="add-form">
+        <form class="add-form" id="add-form" novalidate>
           <input
             type="text"
             id="todo-input"
@@ -285,6 +306,9 @@
             aria-describedby="form-message category-hint"
             autocomplete="off"
           >
+          <label class="start-field">시작일자
+            <input type="date" id="start-input" max="9999-12-31" aria-describedby="form-message">
+          </label>
           <select id="category-select" aria-label="카테고리">
             <option value="업무" selected>업무</option>
             <option value="개인">개인</option>
@@ -388,13 +412,17 @@
       '아침', '점심', '시작', '완료', '제출', '연락', '전화', '신청', '등록', '관련', '함께', '같이']);
     const learned = loadLearned();
 
-    // 할일 데이터: { id, text, category, done, createdAt, completedAt }
-    // 날짜(createdAt, completedAt)는 ISO 문자열로 통일
+    // 할일 데이터: { id, text, category, done, startDate, createdAt, completedAt }
+    // startDate는 달력 날짜 'YYYY-MM-DD', createdAt과 completedAt은 시각이 있는 ISO 문자열
     let todos = load();
 
     // 수정 중인 할일의 id (없으면 null)와 수정 중 오류 문구
     let editingId = null;
     let editError = '';
+    // 수정 중인 값: 오류로 다시 그려도 입력하던 글자와 날짜가 사라지지 않게 따로 둠
+    let editDraft = null;
+    // 오류가 있는 칸: 'text' 또는 'date'
+    let editErrorField = 'text';
 
     // 목록을 다시 그리는 중인지 표시: 그리는 동안 지워지는 입력창의 focusout은 무시해야 함
     let isRendering = false;
@@ -404,6 +432,7 @@
 
     const form = document.getElementById('add-form');
     const input = document.getElementById('todo-input');
+    const startInput = document.getElementById('start-input');
     const categorySelect = document.getElementById('category-select');
     const message = document.getElementById('form-message');
     const categoryHint = document.getElementById('category-hint');
@@ -415,8 +444,39 @@
     const list = document.getElementById('todo-list');
     const emptyState = document.getElementById('empty-state');
 
-    document.getElementById('today').textContent =
-      new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+    // 시작일자 칸에 기본으로 넣은 날짜. 사용자가 바꿨는지 구분하는 데 씀
+    let defaultStartDate = '';
+
+    // 오늘 날짜를 머리글과 시작일자 기본값에 반영. 날짜를 직접 골랐으면 건드리지 않음
+    function refreshToday() {
+      const now = new Date();
+      document.getElementById('today').textContent =
+        now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+      const today = toDateString(now);
+      if (startInput.value === defaultStartDate && today !== defaultStartDate) startInput.value = today;
+      defaultStartDate = today;
+    }
+
+    // ===== 날짜 =====
+
+    // Date를 이 컴퓨터의 시각 기준 'YYYY-MM-DD'로 바꿈
+    function toDateString(date) {
+      const pad = (n, length) => String(n).padStart(length, '0');
+      return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
+    }
+
+    // 실제로 있는 날짜인지 확인 (2026-02-30 같은 값은 거름)
+    function isValidDate(value) {
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const date = new Date(`${value}T00:00:00`);
+      return !Number.isNaN(date.getTime()) && toDateString(date) === value;
+    }
+
+    // 시각이 있는 ISO 문자열을 현지 날짜로 바꿈. 읽을 수 없으면 null
+    function isoToDate(iso) {
+      const date = new Date(iso ?? NaN);
+      return Number.isNaN(date.getTime()) ? null : toDateString(date);
+    }
 
     // ===== 저장 / 불러오기 =====
 
@@ -453,6 +513,8 @@
             text: t.text.trim().slice(0, MAX_LENGTH),
             category: CATEGORIES.includes(t.category) ? t.category : CATEGORIES[0],
             done,
+            // startDate가 없던 때에 추가한 할일은 추가한 날을 시작일자로 씀
+            startDate: isValidDate(t.startDate) ? t.startDate : isoToDate(t.createdAt) ?? toDateString(new Date()),
             createdAt: typeof t.createdAt === 'string' ? t.createdAt : new Date().toISOString(),
             completedAt: done && typeof t.completedAt === 'string' ? t.completedAt : null,
           };
@@ -617,12 +679,17 @@
       return null;
     }
 
-    function addTodo(text, category) {
+    function validateStartDate(value) {
+      return isValidDate(value) ? null : '시작일자를 골라 주세요.';
+    }
+
+    function addTodo(text, category, startDate) {
       todos.push({
         id: createId(),
         text,
         category,
         done: false,
+        startDate,
         createdAt: new Date().toISOString(),
         completedAt: null,
       });
@@ -638,11 +705,12 @@
       save();
     }
 
-    // 수정: text만 바꾸고 id, createdAt, done, completedAt은 그대로 둠
-    function updateTodoText(id, text) {
+    // 수정: text와 startDate만 바꾸고 나머지 필드는 그대로 둠
+    function updateTodo(id, text, startDate) {
       const todo = todos.find((t) => t.id === id);
       if (!todo) return;
       todo.text = text;
+      todo.startDate = startDate;
       save();
     }
 
@@ -654,8 +722,11 @@
     // ===== 수정 모드 =====
 
     function startEdit(id) {
+      const todo = todos.find((t) => t.id === id);
+      if (!todo) return;
       editingId = id;
       editError = '';
+      editDraft = { text: todo.text, startDate: todo.startDate };
       render();
     }
 
@@ -664,26 +735,34 @@
     function endEdit(id, keepFocus) {
       editingId = null; // render 전에 먼저 비워서, 입력창이 사라질 때의 focusout이 저장하지 않게 함
       editError = '';
+      editDraft = null;
       if (keepFocus) pendingFocus = { id, target: 'edit' };
       render();
     }
 
     // 수정 확정. fromBlur면 잘못된 값일 때 조용히 원래대로 되돌리고,
     // Enter면 입력창을 유지한 채 오류 문구를 보여줌
-    function commitEdit(id, rawText, fromBlur) {
+    function commitEdit(id, fromBlur) {
       if (editingId !== id) return;
-      const text = rawText.trim();
-      const error = validateText(text);
+      const draft = {
+        text: list.querySelector('.edit-input').value,
+        startDate: list.querySelector('.edit-date').value,
+      };
+      const text = draft.text.trim();
+      const textError = validateText(text);
+      const error = textError || validateStartDate(draft.startDate);
       if (error) {
         if (fromBlur) {
           endEdit(id, false);
         } else {
+          editDraft = draft;
           editError = error;
+          editErrorField = textError ? 'text' : 'date';
           render();
         }
         return;
       }
-      updateTodoText(id, text);
+      updateTodo(id, text, draft.startDate);
       endEdit(id, !fromBlur);
     }
 
@@ -759,30 +838,27 @@
       }
     }
 
-    // ISO 문자열을 이 컴퓨터의 시각 기준 '2026.12.23'으로 바꿈. 날짜로 읽을 수 없으면 null
-    function formatDate(iso) {
-      const date = new Date(iso ?? NaN);
-      if (Number.isNaN(date.getTime())) return null;
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
-    }
-
-    // 시작일자는 할일을 추가한 날(createdAt), 완료일자는 체크한 날(completedAt). 없으면 '-'로 칸을 채움
+    // 시작일자는 직접 고른 날, 완료일자는 체크한 날. 없으면 '-'로 칸을 채움.
+    // 수정 중이면 시작일자 자리에 날짜 선택 칸을 넣음
     function createDates(todo) {
       const box = document.createElement('div');
       box.className = 'todo-dates';
-      for (const [name, iso] of [['시작일자', todo.createdAt], ['완료일자', todo.completedAt]]) {
-        const formatted = formatDate(iso);
+      for (const [name, date] of [['시작일자', todo.startDate], ['완료일자', isoToDate(todo.completedAt)]]) {
         const cell = document.createElement('span');
-        cell.className = 'todo-date' + (formatted ? '' : ' is-empty');
+        cell.className = 'todo-date' + (date ? '' : ' is-empty');
 
         const label = document.createElement('span');
         label.className = 'date-label';
         label.textContent = `${name} `;
 
-        const value = document.createElement(formatted ? 'time' : 'span');
-        if (formatted) value.dateTime = iso;
-        value.textContent = formatted || '-';
+        let value;
+        if (name === '시작일자' && todo.id === editingId) {
+          value = createEditDate(todo);
+        } else {
+          value = document.createElement(date ? 'time' : 'span');
+          if (date) value.dateTime = date;
+          value.textContent = date ? date.replaceAll('-', '.') : '-';
+        }
 
         cell.append(label, value);
         box.append(cell);
@@ -790,9 +866,26 @@
       return box;
     }
 
+    function createEditDate(todo) {
+      const editDate = document.createElement('input');
+      editDate.type = 'date';
+      editDate.className = 'edit-date';
+      editDate.max = '9999-12-31';
+      editDate.value = editDraft.startDate;
+      editDate.setAttribute('aria-label', '시작일자 수정');
+      editDate.setAttribute('aria-describedby', `edit-hint-${todo.id}`);
+      if (editError && editErrorField === 'date') editDate.setAttribute('aria-invalid', 'true');
+      return editDate;
+    }
+
     // 다시 그린 뒤 포커스 복원: 수정 중이면 입력창, 아니면 기록해 둔 곳
     function restoreFocus() {
       const editInput = list.querySelector('.edit-input');
+      if (editInput && editError && editErrorField === 'date') {
+        list.querySelector('.edit-date').focus();
+        pendingFocus = null;
+        return;
+      }
       if (editInput) {
         editInput.focus();
         const end = editInput.value.length;
@@ -833,11 +926,11 @@
       const editInput = document.createElement('input');
       editInput.type = 'text';
       editInput.className = 'edit-input';
-      editInput.value = todo.text;
+      editInput.value = editDraft.text;
       editInput.maxLength = MAX_LENGTH;
       editInput.setAttribute('aria-label', '할일 수정');
       editInput.setAttribute('aria-describedby', hintId); // 포커스될 때 안내·오류 문구를 함께 읽음
-      if (editError) editInput.setAttribute('aria-invalid', 'true');
+      if (editError && editErrorField === 'text') editInput.setAttribute('aria-invalid', 'true');
 
       const hint = document.createElement('span');
       hint.id = hintId;
@@ -860,16 +953,18 @@
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const text = input.value.trim();
-      const error = validateText(text);
+      const textError = validateText(text);
+      const error = textError || validateStartDate(startInput.value);
       if (error) {
         message.textContent = error;
-        input.focus();
+        (textError ? input : startInput).focus();
         return;
       }
       message.textContent = ''; // addTodo보다 먼저 비워야 저장 실패 안내가 지워지지 않음
-      addTodo(text, categorySelect.value);
+      addTodo(text, categorySelect.value, startInput.value);
       if (isCategoryManual) learnCategory(text, categorySelect.value);
       input.value = '';
+      startInput.value = defaultStartDate; // 다음 할일은 다시 오늘부터
       isCategoryManual = false; // 다음 할일은 다시 자동 분류
       updateAutoCategory();
       input.focus();
@@ -880,6 +975,11 @@
       message.textContent = '';
       updateAutoCategory();
     });
+
+    startInput.addEventListener('input', () => { message.textContent = ''; });
+
+    // 창을 켜 둔 채 날짜가 바뀌었을 수 있으므로, 돌아올 때 오늘 날짜를 다시 맞춤
+    window.addEventListener('focus', refreshToday);
 
     // 카테고리를 직접 고르면 자동 분류보다 우선
     categorySelect.addEventListener('change', () => {
@@ -926,28 +1026,31 @@
       startEdit(text.closest('.todo-item').dataset.id);
     });
 
-    // 수정 입력창: Enter 저장, Esc 취소
+    const isEditField = (element) => element?.matches?.('.edit-input, .edit-date') ?? false;
+
+    // 수정 칸(글자, 시작일자): Enter 저장, Esc 취소
     list.addEventListener('keydown', (event) => {
-      if (!event.target.classList.contains('edit-input')) return;
+      if (!isEditField(event.target)) return;
       if (event.isComposing) return; // 한글 조합 중 Enter는 무시
       const id = event.target.closest('.todo-item').dataset.id;
       if (event.key === 'Enter') {
         event.preventDefault();
-        commitEdit(id, event.target.value, false);
+        commitEdit(id, false);
       } else if (event.key === 'Escape') {
         event.preventDefault();
         endEdit(id, true);
       }
     });
 
-    // 수정 입력창에서 포커스가 벗어나면 저장
+    // 수정 칸을 벗어나면 저장. 글자 칸과 날짜 칸 사이를 오갈 때는 계속 수정 중
     list.addEventListener('focusout', (event) => {
-      if (!event.target.classList.contains('edit-input')) return;
-      if (isRendering) return; // 다시 그리면서 입력창이 지워질 때 생기는 focusout
-      const id = event.target.closest('.todo-item').dataset.id;
-      commitEdit(id, event.target.value, true);
+      if (!isEditField(event.target)) return;
+      if (isRendering) return; // 다시 그리면서 수정 칸이 지워질 때 생기는 focusout
+      if (isEditField(event.relatedTarget)) return;
+      commitEdit(event.target.closest('.todo-item').dataset.id, true);
     });
 
+    refreshToday();
     updateAutoCategory(); // 새로고침 뒤 브라우저가 입력값을 되살린 경우에도 맞춤
     render();
   </script>
