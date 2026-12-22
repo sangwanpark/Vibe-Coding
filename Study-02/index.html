@@ -154,7 +154,9 @@
       accent-color: #2da44e;
     }
     /* 한글은 단어(어절) 단위로 줄바꿈, 띄어쓰기 없는 아주 긴 글자만 강제로 끊음 */
-    .todo-text { flex: 1; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+    .todo-body { flex: 1; min-width: 0; }
+    .todo-text { word-break: keep-all; overflow-wrap: anywhere; }
+    .todo-dates { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 2px; font-size: 0.8rem; color: #656d76; }
     .todo-item.done .todo-text { text-decoration: line-through; color: #6e7781; }
 
     /* 카테고리 배지 */
@@ -211,7 +213,7 @@
       /* 할일 한 줄: 첫 줄에 체크박스+글자, 둘째 줄에 배지와 버튼 */
       .todo-item { flex-wrap: wrap; row-gap: 6px; }
       /* 체크박스(18px) + 간격(10px) = 28px, 소수점 반올림 오차로 줄바꿈되지 않게 1px 여유 */
-      .todo-text, .edit-box { flex-basis: calc(100% - 29px); }
+      .todo-body, .edit-box { flex-basis: calc(100% - 29px); }
       .badge { margin-left: 28px; }
       .item-actions { margin-left: auto; }
       .item-actions button { padding: 6px 12px; font-size: 0.85rem; }
@@ -718,10 +720,37 @@
             createButton('삭제', 'delete', `삭제: ${todo.text}`, 'danger'),
           );
 
-          li.append(checkbox, text, badge, actions);
+          const body = document.createElement('div');
+          body.className = 'todo-body';
+          body.append(text, createDates(todo));
+
+          li.append(checkbox, body, badge, actions);
         }
         list.append(li);
       }
+    }
+
+    // ISO 문자열을 이 컴퓨터의 시각 기준 '2026.12.23'으로 바꿈. 날짜로 읽을 수 없으면 null
+    function formatDate(iso) {
+      const date = new Date(iso ?? NaN);
+      if (Number.isNaN(date.getTime())) return null;
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+    }
+
+    // 등록일은 항상, 완료일은 완료한 할일에만 표시
+    function createDates(todo) {
+      const box = document.createElement('div');
+      box.className = 'todo-dates';
+      for (const [label, iso] of [['등록', todo.createdAt], ['완료', todo.completedAt]]) {
+        const formatted = formatDate(iso);
+        if (!formatted) continue;
+        const time = document.createElement('time');
+        time.dateTime = iso;
+        time.textContent = `${label} ${formatted}`;
+        box.append(time);
+      }
+      return box;
     }
 
     // 다시 그린 뒤 포커스 복원: 수정 중이면 입력창, 아니면 기록해 둔 곳
