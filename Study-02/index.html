@@ -310,6 +310,17 @@
       color: #1f2328;
       font: inherit;
     }
+    /* 수정 중에는 [수정]·[삭제] 칸이 비므로 분류 칸부터 세 칸을 씀 */
+    .edit-category {
+      grid-column: span 3;
+      justify-self: start;
+      padding: 7px 6px;
+      border: 1px solid #2f6feb;
+      border-radius: 6px;
+      background: #fff;
+      color: #1f2328;
+      font: inherit;
+    }
     .edit-input[aria-invalid="true"], .edit-date[aria-invalid="true"] { border-color: #cf222e; }
     .edit-hint { font-size: 0.75rem; color: #6e7781; }
     .edit-hint.error { color: #cf222e; }
@@ -323,7 +334,7 @@
       .todo-dates { display: flex; flex-wrap: wrap; gap: 2px 12px; flex-basis: 100%; margin-left: 28px; }
       .date-label { position: static; width: auto; height: auto; clip-path: none; }
       .todo-date.is-empty { display: none; }
-      .todo-item .badge { margin-left: 28px; }
+      .todo-item .badge, .edit-category { margin-left: 28px; }
       .item-actions { display: flex; gap: 4px; margin-left: auto; }
       .item-actions button { padding: 6px 12px; font-size: 0.85rem; }
     }
@@ -436,7 +447,7 @@
         <input type="checkbox" id="option-reclassify" data-setting="reclassifyOnEdit" aria-describedby="option-reclassify-help">
         <div>
           <label for="option-reclassify">수정하면 자동 재분류</label>
-          <p id="option-reclassify-help">할일 글자를 고치면 분류도 다시 골라요. 단서가 확실할 때만 바꾸고, 바뀌면 목록 위에 [되돌리기]가 나와요.</p>
+          <p id="option-reclassify-help">할일 글자를 고치면 분류도 다시 골라요. 수정할 때 분류를 직접 고르면 그 선택을 지켜요. 단서가 확실할 때만 바꾸고, 바뀌면 목록 위에 [되돌리기]가 나와요.</p>
         </div>
       </div>
       <div class="option">
@@ -561,7 +572,7 @@
     // 수정 중인 할일의 id (없으면 null)와 수정 중 오류 문구
     let editingId = null;
     let editError = '';
-    // 수정 중인 값: 오류로 다시 그려도 입력하던 글자와 날짜가 사라지지 않게 따로 둠
+    // 수정 중인 값: 오류로 다시 그려도 입력하던 글자, 날짜, 분류가 사라지지 않게 따로 둠
     let editDraft = null;
     // 오류가 있는 칸: 'text' 또는 'date'
     let editErrorField = 'text';
@@ -904,15 +915,20 @@
       save();
     }
 
-    // 수정: text와 startDate를 바꿈. 글자가 바뀌었고 자동 재분류가 켜져 있으면 category도 다시 고름
-    function updateTodo(id, text, startDate) {
+    // 수정: text, startDate, category를 바꿈. 분류를 직접 바꾸면 그 선택을 지키고,
+    // 그대로 두었으면 글자가 바뀌었을 때 자동 재분류함
+    function updateTodo(id, text, startDate, category) {
       const todo = todos.find((t) => t.id === id);
       if (!todo) return;
       const isTextChanged = todo.text !== text;
       reclassified = [];
       todo.text = text;
       todo.startDate = startDate;
-      if (isTextChanged && settings.reclassifyOnEdit && !todo.categoryManual) {
+      if (category !== todo.category) {
+        todo.category = category;
+        todo.categoryManual = true;
+        if (settings.learn) learnCategory(text, category);
+      } else if (isTextChanged && settings.reclassifyOnEdit && !todo.categoryManual) {
         const result = classifyCategory(text);
         if (result?.isSure && result.category !== todo.category) {
           reclassified = [{ id, from: todo.category, to: result.category }];
@@ -958,7 +974,7 @@
       if (!todo) return;
       editingId = id;
       editError = '';
-      editDraft = { text: todo.text, startDate: todo.startDate };
+      editDraft = { text: todo.text, startDate: todo.startDate, category: todo.category };
       render();
     }
 
@@ -979,6 +995,7 @@
       const draft = {
         text: list.querySelector('.edit-input').value,
         startDate: list.querySelector('.edit-date').value,
+        category: list.querySelector('.edit-category').value,
       };
       const text = draft.text.trim();
       const textError = validateText(text);
@@ -994,7 +1011,8 @@
         }
         return;
       }
-      updateTodo(id, text, draft.startDate);
+      updateTodo(id, text, draft.startDate, draft.category);
+      updateAutoCategory(); // 새로 기억한 단어를 입력 중인 할일에도 반영
       endEdit(id, !fromBlur);
     }
 
@@ -1045,10 +1063,8 @@
         checkbox.checked = todo.done;
         checkbox.setAttribute('aria-label', `완료: ${todo.text}`);
 
-        const badge = createBadge(todo.category);
-
         if (todo.id === editingId) {
-          li.append(checkbox, createEditBox(todo), createDates(todo), badge);
+          li.append(checkbox, createEditBox(todo), createDates(todo), createEditCategory(todo));
         } else {
           const text = document.createElement('span');
           text.className = 'todo-text';
@@ -1061,7 +1077,7 @@
             createButton('삭제', 'delete', `삭제: ${todo.text}`, 'danger'),
           );
 
-          li.append(checkbox, text, createDates(todo), badge, actions);
+          li.append(checkbox, text, createDates(todo), createBadge(todo.category), actions);
         }
         list.append(li);
       }
@@ -1113,6 +1129,16 @@
       editDate.setAttribute('aria-describedby', `edit-hint-${todo.id}`);
       if (editError && editErrorField === 'date') editDate.setAttribute('aria-invalid', 'true');
       return editDate;
+    }
+
+    function createEditCategory(todo) {
+      const select = document.createElement('select');
+      select.className = 'edit-category';
+      select.append(...CATEGORIES.map((category) => new Option(category, category)));
+      select.value = editDraft.category;
+      select.setAttribute('aria-label', '분류 수정');
+      select.setAttribute('aria-describedby', `edit-hint-${todo.id}`);
+      return select;
     }
 
     // 다시 그린 뒤 포커스 복원: 수정 중이면 입력창, 아니면 기록해 둔 곳
@@ -1338,12 +1364,17 @@
       startEdit(text.closest('.todo-item').dataset.id);
     });
 
-    const isEditField = (element) => element?.matches?.('.edit-input, .edit-date') ?? false;
+    const isEditField = (element) => element?.matches?.('.edit-input, .edit-date, .edit-category') ?? false;
 
-    // 수정 칸(글자, 시작일자): Enter 저장, Esc 취소
+    // 분류 목록이 펼쳐져 있는지. :open을 모르는 브라우저에서는 알 수 없어 false
+    const isPickerOpen = (element) =>
+      element.matches('select') && CSS.supports('selector(:open)') && element.matches(':open');
+
+    // 수정 칸(글자, 시작일자, 분류): Enter 저장, Esc 취소
     list.addEventListener('keydown', (event) => {
       if (!isEditField(event.target)) return;
       if (event.isComposing) return; // 한글 조합 중 Enter는 무시
+      if (isPickerOpen(event.target)) return; // 펼친 목록의 Enter(고르기)와 Esc(닫기)는 브라우저에 맡김
       const id = event.target.closest('.todo-item').dataset.id;
       if (event.key === 'Enter') {
         event.preventDefault();
@@ -1354,7 +1385,7 @@
       }
     });
 
-    // 수정 칸을 벗어나면 저장. 글자 칸과 날짜 칸 사이를 오갈 때는 계속 수정 중
+    // 수정 칸을 벗어나면 저장. 수정 칸끼리 오갈 때는 계속 수정 중
     list.addEventListener('focusout', (event) => {
       if (!isEditField(event.target)) return;
       if (isRendering) return; // 다시 그리면서 수정 칸이 지워질 때 생기는 focusout
