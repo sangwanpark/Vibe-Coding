@@ -35,11 +35,12 @@ python -m http.server 8765 --bind 127.0.0.1   # http://127.0.0.1:8765/
 할일 하나의 모양입니다. 필드 이름을 바꾸지 않습니다.
 
 ```
-{ id, text, category, done, startDate, createdAt, completedAt }
+{ id, text, category, categoryManual, done, startDate, createdAt, completedAt }
 ```
 
 - `category`: `업무` / `개인` / `공부` 중 하나, 기본값 `업무` (`CATEGORIES`)
 - `text`: 앞뒤 공백을 지운 1~100자 (`MAX_LENGTH`)
+- `categoryManual`: 카테고리를 직접 골랐으면 `true`. 이 필드가 없던 때의 할일은 `false`로 봅니다.
 - `startDate`: 사용자가 고른 시작일자. 시각 없는 달력 날짜 `YYYY-MM-DD`이고 기본값은 오늘. 이 필드가 없던 때의 할일은 `load()`가 추가한 날(`createdAt`)로 채웁니다.
 - `createdAt`, `completedAt`: ISO 문자열. `completedAt`은 완료일 때만 값이 있고 아니면 `null`
 - 저장: localStorage 키 `todo-app.todos` (`STORAGE_KEY`)에 배열 JSON으로 저장
@@ -48,7 +49,7 @@ python -m http.server 8765 --bind 127.0.0.1   # http://127.0.0.1:8765/
 ## 코드 구조와 규칙
 
 - **데이터가 기준:** 화면은 `todos` 배열과 `editingId`(수정 중인 할일)만 보고 그립니다. DOM에서 상태를 읽어 판단하지 않습니다.
-- **그리기는 `render()` 하나로:** `render()`가 목록(`renderList`)과 진행률(`renderProgress`)을 함께 다시 그립니다. 데이터를 바꾼 뒤에는 항상 `render()`를 부릅니다.
+- **그리기는 `render()` 하나로:** `render()`가 목록(`renderList`)과 진행률(`renderProgress`), 재분류 알림(`renderNotice`)을 함께 다시 그립니다. 데이터를 바꾼 뒤에는 항상 `render()`를 부릅니다.
 - **저장은 데이터 함수 안에서:** `addTodo`, `toggleTodo`, `updateTodo`, `deleteTodo`가 끝에서 `save()`를 부릅니다. 데이터를 바꾸는 함수를 새로 만들면 같은 방식으로 저장합니다. `render()` 안에서는 저장하지 않습니다.
 - **입력 검사는 `validateText()`와 `validateStartDate()`로:** 추가와 수정이 같은 규칙을 씁니다.
 - **항목은 `id`로 찾습니다.** 배열 순서로 찾지 않습니다.
@@ -68,12 +69,12 @@ python -m http.server 8765 --bind 127.0.0.1   # http://127.0.0.1:8765/
 - 글자와 시작일자를 함께 고칩니다. 두 칸 사이를 오갈 때는 저장하지 않습니다(`focusout`의 `relatedTarget`으로 구분).
 - 저장: Enter 또는 두 칸을 모두 벗어남. 취소: Esc
 - 잘못된 값일 때: Enter면 수정 모드를 유지하고 오류를 보여주고, 포커스 벗어남이면 조용히 원래 값으로 되돌립니다. 오류로 다시 그려도 입력하던 값이 남도록 `editDraft`에 둡니다.
-- 바꾸는 것은 `text`와 `startDate`뿐입니다. `id`, `category`, `done`, `createdAt`, `completedAt`은 그대로 둡니다.
+- 바꾸는 것은 `text`와 `startDate`이고, 글자가 바뀌면 자동 재분류로 `category`도 바뀔 수 있습니다. `id`, `done`, `createdAt`, `completedAt`은 그대로 둡니다.
 - 한글 조합 중의 Enter(`event.isComposing`)는 무시합니다.
 
 ### 카테고리 자동 분류
 
-- 외부 API 없이 브라우저 안에서만 분석합니다. 추가할 때만 분류하고, 수정하거나 불러올 때는 기존 할일의 `category`를 바꾸지 않습니다.
+- 외부 API 없이 브라우저 안에서만 분석합니다. 추가할 때와 글자를 수정할 때 분류하고, 불러올 때는 기존 할일의 `category`를 바꾸지 않습니다.
 - **점수:** `CATEGORY_KEYWORDS`의 단어마다 1~3점을 주고, 합이 가장 큰 카테고리를 고릅니다. 같으면 문장 뒤쪽 단어를 따릅니다.
 - **주제가 결정합니다:** 연습, 레슨, 수업, 학원처럼 여러 분야에 붙는 말은 1점만 주고, 골프나 영어 같은 주제 단어에 2~3점을 줍니다. 그래야 `골프 연습`은 개인, `영어 학원`은 공부가 됩니다. 예외는 `발표 연습`처럼 긴 표현으로 넣습니다.
 - **긴 표현 먼저:** `가족 회의`를 먼저 찾아 그 자리를 비우므로 `회의`가 따로 계산되지 않습니다. 키워드에 띄어쓰기를 넣으면 붙여 쓴 것도 찾습니다.
@@ -81,6 +82,9 @@ python -m http.server 8765 --bind 127.0.0.1   # http://127.0.0.1:8765/
 - 키워드를 바꾸면 고친 예문만 보지 말고, 기존 예문과 처음 보는 예문을 함께 `classifyCategory()`로 시험합니다.
 - **학습:** 카테고리를 직접 골라 추가하면 할일 전체 글자와 모르는 단어를 localStorage 키 `todo-app.learned`(`LEARNED_KEY`)에 저장합니다. 자동으로 고른 결과는 배우지 않습니다(틀린 분류가 굳어지지 않게). 키워드 목록에 있는 단어의 뜻은 학습으로 바꾸지 않습니다.
 - **직접 고르기가 우선:** 드롭다운을 직접 바꾸면 그 할일을 추가할 때까지 자동 분류를 멈춥니다(`isCategoryManual`). 단서가 없으면 마지막으로 직접 고른 카테고리(`baseCategory`, 처음에는 `업무`)를 씁니다.
+- **설정(`settings`):** 분류 설정 팝업(`<dialog id="settings">`)에서 바꾸고 localStorage 키 `todo-app.settings`(`SETTINGS_KEY`)에 저장합니다. `auto`(추가할 때 자동 분류), `reclassifyOnEdit`(수정하면 자동 재분류), `learn`(기억하고 쓰기), `fallback`(단서가 없을 때 쓸 카테고리, `last`는 `baseCategory`). 옵션을 더하면 팝업에 설명도 함께 적습니다.
+- **재분류:** 수정할 때는 `categoryManual`이 아니고 단서가 확실할 때(`isSure`)만 바꿉니다. 기존 할일은 팝업에서 바뀔 내용을 보여주고, 사용자가 선택한 것만 바꿉니다.
+- **되돌리기:** 방금 바꾼 내용은 `reclassified`에 두고 목록 위에 [되돌리기]를 보여줍니다. 데이터를 바꾸는 함수는 이것을 비웁니다. 되돌린 할일은 `categoryManual`이 `true`가 됩니다.
 - **안내 영역(`#category-hint`)은 항상 보입니다.** 비어 있을 때도 기능을 설명하고, 분류되면 근거 단어를 보여주며 드롭다운과 함께 카테고리 색으로 바뀝니다.
 
 ## 화면 규칙
