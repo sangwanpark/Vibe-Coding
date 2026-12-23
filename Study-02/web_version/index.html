@@ -351,23 +351,6 @@
       .add-form select, .add-form button { flex: 1; }
     }
 
-    /* ===== 분류별 색 (web_version에만 있는 부분) =====
-       줄 전체에 옅은 색, 왼쪽 띠와 배지에 진한 색. 글자는 색 배경에서도 4.5:1 이상이 되게 진하게 */
-    .todo-item[data-category="업무"] { --tint: #d6eaff; --strong: #0550ae; }
-    .todo-item[data-category="개인"] { --tint: #d3f3da; --strong: #116329; }
-    .todo-item[data-category="공부"] { --tint: #ebdcff; --strong: #6e40c9; }
-    .list-head { padding-left: 10px; } /* 할일 줄의 왼쪽 띠(6px)만큼 밀어 칸을 맞춤 */
-    .todo-item, .todo-item:last-child {
-      margin-top: 6px;
-      border-bottom: none;
-      border-left: 6px solid var(--strong);
-      border-radius: 8px;
-      background: var(--tint);
-    }
-    .todo-item .badge { background: var(--strong); color: #fff; }
-    .todo-item .todo-date, .todo-item .edit-hint, .todo-item.done .todo-text { color: #4b535d; }
-    .todo-item .edit-hint.error { color: #a40e26; }
-
     /* 좁은 화면에서는 기본 버전과 같게: '새 할일' 제목과 '분류' 이름을 숨김 */
     .side-title, .category-field > span { display: none; }
     .category-field { display: contents; }
@@ -448,10 +431,13 @@
         display: flex;
         flex-direction: column;
         margin: 24px;
-        padding: 0;
+        padding: 20px 12px 12px 24px;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
       }
-      .reclass-notice:not(:empty) { background: #fff; }
-      .empty-state { margin: auto; font-size: 1.05rem; color: #424a53; }
+      .reclass-notice { margin-right: 12px; }
+      .empty-state { margin: auto; font-size: 1.05rem; }
 
       .list-head, .todo-item {
         grid-template-columns: 20px minmax(0, 1fr) 130px 90px 60px 52px 52px;
@@ -459,11 +445,11 @@
         padding: 14px 8px;
       }
       /* 제목 줄도 목록과 같은 스크롤바 자리를 비워 칸이 어긋나지 않게 함 */
-      .list-head { flex-shrink: 0; overflow: hidden; scrollbar-gutter: stable; padding-top: 4px; padding-left: 14px; border-bottom-color: #a9b4c6; font-size: 0.9rem; color: #424a53; }
+      .list-head { flex-shrink: 0; overflow: hidden; scrollbar-gutter: stable; padding-top: 4px; font-size: 0.9rem; }
       /* relative: 숨긴 날짜 이름(.date-label)이 표 밖으로 나가 페이지에 스크롤을 만들지 않게 함 */
       .todo-list { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
       /* 할일과 날짜 사이가 멀어도 같은 줄을 따라가기 쉽게 */
-      .todo-item:hover, .todo-item:focus-within { box-shadow: inset 0 0 0 2px var(--strong); }
+      .todo-item:hover, .todo-item:focus-within { background: #f6f8fa; }
       .todo-item input[type="checkbox"] { width: 20px; height: 20px; }
       .todo-text { font-size: 1.05rem; }
       .todo-date { font-size: 0.95rem; }
@@ -1186,7 +1172,6 @@
         const li = document.createElement('li');
         li.className = 'todo-item' + (todo.done ? ' done' : '');
         li.dataset.id = todo.id;
-        li.dataset.category = todo.category; // 분류별 색에 씀
 
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
