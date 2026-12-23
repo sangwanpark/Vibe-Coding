@@ -825,7 +825,7 @@ form.addEventListener('submit', (event) => {
   updateAutoCategory();
   input.focus();
   render();
-  list.scrollTop = list.scrollHeight; // 데스크탑 버전은 표 안에서 스크롤되므로 추가된 할일을 보여줌 (원래 버전에서는 아무 일도 없음)
+  list.scrollTop = list.scrollHeight; // 데스크탑 배치는 표 안에서 스크롤되므로 추가된 할일을 보여줌 (좁은 화면에서는 아무 일도 없음)
 });
 
 input.addEventListener('input', () => {
