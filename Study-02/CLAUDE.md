@@ -115,7 +115,7 @@ python -m http.server 8765 --bind 127.0.0.1   # http://127.0.0.1:8765/
 - **`app.js`는 두 폴더가 완전히 같습니다.** 기능을 바꾸면 `app.js`를 고친 뒤 `web_version/app.js`로 복사하고, `git diff --no-index app.js web_version/app.js`에 아무것도 나오지 않는지 확인합니다.
 - `index.html`은 제목, 빈 목록 문구, "새 할일" 제목(`.side-title`), "분류" 이름(`.category-field`), 목록 `section`의 `list-section` 클래스만 다릅니다. `web_version/style.css`는 기본 `style.css`에 데스크탑 CSS를 더한 것이므로, 공통 디자인을 바꾸면 두 파일을 함께 고칩니다.
 - 같은 주소로 열면 localStorage를 함께 쓰므로 두 버전의 할일이 같습니다. 저장 형식을 서로 다르게 만들지 않습니다.
-- 확인 주소는 `http://127.0.0.1:8765/web_version/`이고, 1100px, 1280px, 1920px 너비에서 봅니다.
+- 확인 주소는 `http://127.0.0.1:8765/web_version/`이고, 1100px, 1280px, 1920px 너비에서 봅니다. 세로가 짧은 창(1280×585)도 봅니다. 이때 페이지가 아니라 "새 할일" 상자와 할일 표만 각자 스크롤되어야 합니다.
 
 ## 범위
 

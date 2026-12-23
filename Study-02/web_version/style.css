@@ -422,7 +422,7 @@ section, header {
     gap: 0;
     max-width: none;
     height: 100vh;
-    min-height: 620px;
+    min-height: 420px;
     background: linear-gradient(#232c40, #232c40) 0 0 / var(--side) 100% no-repeat, var(--page-wide);
   }
   /* contents: main을 없는 것처럼 다뤄 안의 영역을 .app 격자에 바로 놓음 */
@@ -443,6 +443,8 @@ section, header {
     background: #2f3a52;
     color: #e4e9f2;
   }
+  /* 창 세로가 짧으면 페이지 대신 '새 할일' 상자 안에서만 스크롤 (14px는 상자 아래 간격) */
+  main > section:not(.list-section):not(.progress) { max-height: calc(100% - 14px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5a6885 transparent; }
   main > section:not(.list-section) :focus-visible { outline-color: #9ec5ff; }
   #progress-title, .side-title { display: block; margin: 0; font-size: 1rem; font-weight: 600; color: #fff; }
   .progress-head { margin-bottom: 12px; color: #c9d2e2; }
@@ -493,6 +495,8 @@ section, header {
   }
   .reclass-notice { margin-right: 12px; }
   .empty-state { margin: auto; font-size: 1.05rem; }
+  /* 할일이 없으면 빈 표가 자리를 차지하지 않게 해 안내를 가운데에 둠 */
+  .empty-state:not([hidden]) ~ .todo-list { flex: none; }
 
   .list-head, .todo-item {
     grid-template-columns: 20px minmax(0, 1fr) 130px 90px 60px 52px 52px;
