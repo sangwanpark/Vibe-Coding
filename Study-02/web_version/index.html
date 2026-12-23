@@ -368,12 +368,16 @@
     .todo-item .todo-date, .todo-item .edit-hint, .todo-item.done .todo-text { color: #4b535d; }
     .todo-item .edit-hint.error { color: #a40e26; }
 
+    /* 좁은 화면에서는 기본 버전과 같게: '새 할일' 제목과 '분류' 이름을 숨김 */
+    .side-title, .category-field > span { display: none; }
+    .category-field { display: contents; }
+
     /* ===== 데스크탑 전체 화면 (web_version에만 있는 부분) =====
        왼쪽: 머리글, 진행률, 입력 고정 / 오른쪽: 할일 표. 할일이 많으면 표만 스크롤 */
     @media (min-width: 1100px) {
       body { padding: 0; }
       .app {
-        --side: clamp(300px, 24vw, 400px);
+        --side: clamp(320px, 24vw, 380px);
         display: grid;
         grid-template-columns: var(--side) minmax(0, 1fr);
         grid-template-rows: auto auto minmax(0, 1fr);
@@ -381,33 +385,62 @@
         max-width: none;
         height: 100vh;
         min-height: 620px;
-        background: linear-gradient(#1e2a47, #1e2a47) 0 0 / var(--side) 100% no-repeat, #e6ebf4;
+        background: linear-gradient(#232c40, #232c40) 0 0 / var(--side) 100% no-repeat, #e6ebf4;
       }
       /* contents: main을 없는 것처럼 다뤄 안의 영역을 .app 격자에 바로 놓음 */
       main { display: contents; }
 
-      .app-header, main > section { grid-column: 1; border-radius: 0; box-shadow: none; padding: 0 28px; background: none; }
-      .app-header { padding-top: 32px; }
-      .app-header h1 { font-size: 1.75rem; }
-      .app-header p { font-size: 1rem; }
-      /* 짙은 왼쪽 영역 위의 글자와 포커스 테두리 */
-      .app-header h1, .progress-head strong { color: #fff; }
-      .app-header p, .progress-head, .start-field { color: #d3dbea; }
-      .progress-bar { background: #3b4a6d; }
-      .progress-fill { background: #4ac26b; }
-      .form-message { color: #ffb3b0; }
-      .app-header :focus-visible, main > section:not(.list-section) :focus-visible { outline-color: #9ec5ff; }
-      main > .progress { padding-top: 28px; padding-bottom: 28px; }
-      .progress-head { font-size: 1rem; }
+      .app-header, main > section { grid-column: 1; border-radius: 0; box-shadow: none; padding: 0; background: none; }
 
-      /* 입력: 왼쪽 칸 너비에 맞춰 세로로 쌓음 */
-      .add-form { gap: 12px; }
-      .add-form input[type="text"], .start-field { flex-basis: 100%; }
-      .add-form input[type="text"] { padding: 13px 14px; }
-      .start-field { font-size: 0.95rem; }
-      .start-field input { flex: 1; }
-      .add-form select, .add-form button { flex: 1; }
-      .hint-row { margin-top: 16px; }
+      /* 왼쪽 영역: 진행률과 새 할일을 같은 너비의 상자로 맞춤 */
+      .app-header { padding: 30px 36px 22px; }
+      .app-header h1 { font-size: 1.6rem; color: #fff; }
+      .app-header p { margin-top: 6px; font-size: 0.95rem; color: #b4bfd3; }
+      main > section:not(.list-section) {
+        position: relative;
+        align-self: start;
+        margin: 0 20px 14px;
+        padding: 18px 16px;
+        border-radius: 12px;
+        background: #2f3a52;
+        color: #e4e9f2;
+      }
+      main > section:not(.list-section) :focus-visible { outline-color: #9ec5ff; }
+      #progress-title, .side-title { display: block; margin: 0; font-size: 1rem; font-weight: 600; color: #fff; }
+      .progress-head { margin-bottom: 12px; color: #c9d2e2; }
+      .progress-head strong { color: #fff; }
+      .progress-bar { height: 8px; background: #46536f; }
+      .progress-fill { background: #5cc97b; }
+
+      /* 새 할일: 할일 / 시작일자·분류 / [추가] / 안내. 모든 칸의 높이와 가장자리를 맞춤 */
+      .add-form { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px 10px; margin-top: 18px; }
+      .add-form input[type="text"], .add-form button { grid-column: 1 / -1; }
+      .start-field, .category-field { display: flex; flex-direction: column; align-items: stretch; gap: 6px; font-size: 0.85rem; color: #c9d2e2; }
+      .category-field > span { display: inline; }
+      .add-form input, .add-form select, .add-form button { width: 100%; height: 44px; border-radius: 8px; font-size: 0.95rem; }
+      .add-form input, .add-form select:not([data-auto]) {
+        color-scheme: dark;
+        border: 1px solid #5a6885;
+        background-color: #263047;
+        color: #fff;
+      }
+      .add-form input[type="text"] { padding: 0 14px; }
+      .add-form input[type="text"]::placeholder { color: #a9b5ca; }
+      .start-field input, .add-form select { padding: 0 10px; }
+      .add-form button { padding: 0; font-weight: 600; }
+      .form-message { color: #ffb3b0; }
+
+      .hint-row { margin-top: 14px; }
+      .category-hint, .category-hint[data-category] { min-height: 0; padding: 10px 12px; background: #263047; color: #d7deea; font-size: 0.85rem; line-height: 1.5; }
+      .category-hint { border-left-width: 3px; }
+      .category-hint[data-category="업무"] { border-color: #6cb6ff; }
+      .category-hint[data-category="개인"] { border-color: #5cc97b; }
+      .category-hint[data-category="공부"] { border-color: #b794f6; }
+      .hint-word { border-color: #5a6885; background: #3a4662; color: #fff; }
+
+      /* [분류 설정]은 '새 할일' 제목과 같은 줄의 오른쪽 끝에 */
+      #settings-open { position: absolute; top: 12px; right: 12px; padding: 6px 10px; border-color: transparent; background: none; color: #c9d2e2; }
+      #settings-open:hover { background: #3f4c69; color: #fff; }
 
       main > .list-section {
         grid-column: 2;
@@ -473,6 +506,7 @@
 
       <!-- 3. 입력 -->
       <section aria-label="할일 입력">
+        <h2 class="side-title">새 할일</h2>
         <form class="add-form" id="add-form" novalidate>
           <input
             type="text"
@@ -486,11 +520,12 @@
           <label class="start-field">시작일자
             <input type="date" id="start-input" max="9999-12-31" aria-describedby="form-message">
           </label>
+          <label class="category-field"><span>분류</span>
           <select id="category-select" aria-label="카테고리">
             <option value="업무" selected>업무</option>
             <option value="개인">개인</option>
             <option value="공부">공부</option>
-          </select>
+          </select></label>
           <button type="submit">추가</button>
         </form>
         <p class="form-message" id="form-message" role="alert"></p>
