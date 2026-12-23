@@ -25,6 +25,7 @@
   --study: #6e40c9; /* 공부 */
   --study-bg: #fbefff;
   --study-soft: #fcf7ff;
+  --page-wide: #e6ebf4; /* 데스크탑 배치의 오른쪽 바탕 */
 }
 /* 시스템이 어두운 모드일 때 */
 @media (prefers-color-scheme: dark) {
@@ -51,6 +52,7 @@
     --study: #d2b8ff;
     --study-bg: #3d2a63;
     --study-soft: #2a2540;
+    --page-wide: #12161f;
   }
   ::placeholder { color: var(--text-dim); }
 }
@@ -402,6 +404,123 @@ section, header {
   .add-form input[type="text"], .start-field { flex-basis: 100%; }
   .start-field input { flex: 1; }
   .add-form select, .add-form button { flex: 1; }
+}
+
+/* 1100px보다 좁은 화면에서는 '새 할일' 제목과 '분류' 이름을 숨김 */
+.side-title, .category-field > span { display: none; }
+.category-field { display: contents; }
+
+/* ===== 데스크탑 전체 화면 (너비 1100px 이상) =====
+   왼쪽: 머리글, 진행률, 입력 고정 / 오른쪽: 할일 표. 할일이 많으면 표만 스크롤 */
+@media (min-width: 1100px) {
+  body { padding: 0; }
+  .app {
+    --side: clamp(320px, 24vw, 380px);
+    display: grid;
+    grid-template-columns: var(--side) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 0;
+    max-width: none;
+    height: 100vh;
+    min-height: 420px;
+    background: linear-gradient(#232c40, #232c40) 0 0 / var(--side) 100% no-repeat, var(--page-wide);
+  }
+  /* contents: main을 없는 것처럼 다뤄 안의 영역을 .app 격자에 바로 놓음 */
+  main { display: contents; }
+
+  .app-header, main > section { grid-column: 1; border-radius: 0; box-shadow: none; padding: 0; background: none; }
+
+  /* 왼쪽 영역: 진행률과 새 할일을 같은 너비의 상자로 맞춤 */
+  .app-header { padding: 30px 36px 22px; }
+  .app-header h1 { font-size: 1.6rem; color: #fff; }
+  .app-header p { margin-top: 6px; font-size: 0.95rem; color: #b4bfd3; }
+  main > section:not(.list-section) {
+    position: relative;
+    align-self: start;
+    margin: 0 20px 14px;
+    padding: 18px 16px;
+    border-radius: 12px;
+    background: #2f3a52;
+    color: #e4e9f2;
+  }
+  /* 창 세로가 짧으면 페이지 대신 '새 할일' 상자 안에서만 스크롤 (14px는 상자 아래 간격) */
+  main > section:not(.list-section):not(.progress) { max-height: calc(100% - 14px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5a6885 transparent; }
+  main > section:not(.list-section) :focus-visible { outline-color: #9ec5ff; }
+  #progress-title, .side-title { display: block; margin: 0; font-size: 1rem; font-weight: 600; color: #fff; }
+  .progress-head { margin-bottom: 12px; color: #c9d2e2; }
+  .progress-head strong { color: #fff; }
+  .progress-bar { height: 8px; background: #46536f; }
+  .progress-fill { background: #5cc97b; }
+
+  /* 새 할일: 할일 / 시작일자·분류 / [추가] / 안내. 모든 칸의 높이와 가장자리를 맞춤 */
+  .add-form { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px 10px; margin-top: 18px; }
+  .add-form input[type="text"], .add-form button { grid-column: 1 / -1; }
+  .start-field, .category-field { display: flex; flex-direction: column; align-items: stretch; gap: 6px; font-size: 0.85rem; color: #c9d2e2; }
+  .category-field > span { display: inline; }
+  .add-form input, .add-form select, .add-form button { width: 100%; height: 44px; border-radius: 8px; font-size: 0.95rem; }
+  .add-form input, .add-form select:not([data-auto]) {
+    color-scheme: dark;
+    border: 1px solid #5a6885;
+    background-color: #263047;
+    color: #fff;
+  }
+  .add-form input[type="text"] { padding: 0 14px; }
+  .add-form input[type="text"]::placeholder { color: #a9b5ca; }
+  .start-field input, .add-form select { padding: 0 10px; }
+  .add-form button { padding: 0; font-weight: 600; }
+  .form-message { color: #ffb3b0; }
+
+  .hint-row { margin-top: 14px; }
+  .category-hint, .category-hint[data-category] { min-height: 0; padding: 10px 12px; background: #263047; color: #d7deea; font-size: 0.85rem; line-height: 1.5; }
+  .category-hint { border-left-width: 3px; }
+  .category-hint[data-category="업무"] { border-color: #6cb6ff; }
+  .category-hint[data-category="개인"] { border-color: #5cc97b; }
+  .category-hint[data-category="공부"] { border-color: #b794f6; }
+  .hint-word { border-color: #5a6885; background: #3a4662; color: #fff; }
+
+  /* [분류 설정]은 '새 할일' 제목과 같은 줄의 오른쪽 끝에 */
+  #settings-open { position: absolute; top: 12px; right: 12px; padding: 6px 10px; border-color: transparent; background: none; color: #c9d2e2; }
+  #settings-open:hover { background: #3f4c69; color: #fff; }
+
+  main > .list-section {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    margin: 24px;
+    padding: 20px 12px 12px 24px;
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+  .reclass-notice { margin-right: 12px; }
+  .empty-state { margin: auto; font-size: 1.05rem; }
+  /* 할일이 없으면 빈 표가 자리를 차지하지 않게 해 안내를 가운데에 둠 */
+  .empty-state:not([hidden]) ~ .todo-list { flex: none; }
+
+  .list-head, .todo-item {
+    grid-template-columns: 20px minmax(0, 1fr) 130px 90px 60px 52px 52px;
+    gap: 12px;
+    padding: 14px 8px;
+  }
+  /* 제목 줄도 목록과 같은 스크롤바 자리를 비워 칸이 어긋나지 않게 함 */
+  .list-head { flex-shrink: 0; overflow: hidden; scrollbar-gutter: stable; padding-top: 4px; font-size: 0.9rem; }
+  /* relative: 숨긴 날짜 이름(.date-label)이 표 밖으로 나가 페이지에 스크롤을 만들지 않게 함 */
+  .todo-list { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
+  /* 할일과 날짜 사이가 멀어도 같은 줄을 따라가기 쉽게 */
+  .todo-item:hover, .todo-item:focus-within { background: var(--soft); }
+  .todo-item input[type="checkbox"] { width: 20px; height: 20px; }
+  .todo-text { font-size: 1.05rem; }
+  .todo-date { font-size: 0.95rem; }
+  .todo-item .badge { padding: 4px 10px; font-size: 0.85rem; }
+  .item-actions button { padding: 7px 0; font-size: 0.9rem; }
+  .edit-date { width: 100%; padding: 7px 6px; }
+
+  .settings { width: min(680px, calc(100vw - 48px)); }
+}
+/* 더 넓으면 칸과 간격을 여유 있게 */
+@media (min-width: 1400px) {
+  .list-head, .todo-item { grid-template-columns: 20px minmax(0, 1fr) 150px 120px 84px 64px 64px; gap: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

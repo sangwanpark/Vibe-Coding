@@ -29,6 +29,7 @@
 
       <!-- 3. 입력 -->
       <section aria-label="할일 입력">
+        <h2 class="side-title">새 할일</h2>
         <form class="add-form" id="add-form" novalidate>
           <input
             type="text"
@@ -42,11 +43,12 @@
           <label class="start-field">시작일자
             <input type="date" id="start-input" max="9999-12-31" aria-describedby="form-message">
           </label>
+          <label class="category-field"><span>분류</span>
           <select id="category-select" aria-label="카테고리">
             <option value="업무" selected>업무</option>
             <option value="개인">개인</option>
             <option value="공부">공부</option>
-          </select>
+          </select></label>
           <button type="submit">추가</button>
         </form>
         <p class="form-message" id="form-message" role="alert"></p>
@@ -57,9 +59,9 @@
       </section>
 
       <!-- 4. 목록 -->
-      <section aria-label="할일 목록">
+      <section class="list-section" aria-label="할일 목록">
         <div class="reclass-notice" id="reclass-notice" role="status"></div>
-        <p class="empty-state" id="empty-state" hidden>아직 할일이 없어요. 위에서 첫 할일을 추가해 보세요.</p>
+        <p class="empty-state" id="empty-state" hidden>아직 할일이 없어요. 첫 할일을 추가해 보세요.</p>
         <!-- 날짜마다 이름이 따로 있으므로 제목 줄은 화면 읽기 프로그램에서 숨김 -->
         <div class="list-head" id="list-head" aria-hidden="true" hidden>
           <span></span><span>할일</span><span>시작일자</span><span>완료일자</span><span>분류</span><span>수정</span><span>삭제</span>

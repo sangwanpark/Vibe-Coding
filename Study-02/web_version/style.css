@@ -406,11 +406,11 @@ section, header {
   .add-form select, .add-form button { flex: 1; }
 }
 
-/* 좁은 화면에서는 기본 버전과 같게: '새 할일' 제목과 '분류' 이름을 숨김 */
+/* 1100px보다 좁은 화면에서는 '새 할일' 제목과 '분류' 이름을 숨김 */
 .side-title, .category-field > span { display: none; }
 .category-field { display: contents; }
 
-/* ===== 데스크탑 전체 화면 (web_version에만 있는 부분) =====
+/* ===== 데스크탑 전체 화면 (너비 1100px 이상) =====
    왼쪽: 머리글, 진행률, 입력 고정 / 오른쪽: 할일 표. 할일이 많으면 표만 스크롤 */
 @media (min-width: 1100px) {
   body { padding: 0; }
